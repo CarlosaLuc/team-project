@@ -82,13 +82,6 @@ public class GuiPreviewMain {
         galleryView.setFilterPetsController(controller);
         galleryView.setFilterPetsViewModel(viewModel);
 
-            // Enable pet removal only when using local sample data.
-            if (!useApi) {
-                    ApplicationInitializer.connectRemovePet(
-                            galleryView,
-                            petID -> samplePets.removeIf(pet -> petID.equals(pet.getPetId()))
-                    );
-            }
 
         // initial whole list and update view
         controller.execute("Breed", "Size", "Age", "Gender");

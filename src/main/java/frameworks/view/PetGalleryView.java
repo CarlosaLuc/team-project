@@ -195,6 +195,11 @@ public class PetGalleryView extends JPanel {
         }
 
         updateBreedOptions(state.getBreedOptions());
+
+        displayedPets = state.getPets() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(state.getPets());
+
         loadPetCards();
     }
 
@@ -238,6 +243,20 @@ public class PetGalleryView extends JPanel {
         }
     }
 
+    public void removePetFromGallery(String petID) {
+        List<Pet> remainingPets = new ArrayList<>(displayedPets);
+
+        remainingPets.removeIf(pet -> petID.equals(pet.getPetId()));
+
+        if (filterPetsViewModel != null
+                && filterPetsViewModel.getState() != null) {
+            filterPetsViewModel.getState().setPets(remainingPets);
+        }
+
+        displayedPets = remainingPets;
+        loadPetCards();
+    }
+
     private void loadPetCards() {
 
         petCardsContainer.removeAll();
@@ -246,42 +265,26 @@ public class PetGalleryView extends JPanel {
 
         for (Pet pet : displayedPets) {
 
-    // based on pets from FilterPetsState, remove previous pet cards and create a new
-    // pet card panel and show it on the view
-    private void newPetCards(List<entity.Pet> pets) {
-        petCardsContainer.removeAll();
-        boolean isAdmin = (currentRole == Role.ADMIN);
-
-        if (pets != null) {
-            for (entity.Pet pet : pets) {
-                PetCardPanel card = new PetCardPanel(
-                        pet.getPetID(),
-                        pet.getName(),
-                        pet.getBreed(),
-                        pet.getGender(),
-                        pet.getVaccine(),
-                        pet.getAge(),
-                        (int) pet.getWeight(),
-                        pet.getImagePath(),
-                        isAdmin
-                );
-                // enable pet removal only for admins when the handler is available
-                if (isAdmin && removePetHandler != null) {
-                    card.setRemovePetAction(removePetHandler::removePet);
-                }
+            ViewPetDetailsViewModel detailsViewModel =
+                    new ViewPetDetailsViewModel();
 
             ViewPetDetailsController detailsController =
-                    detailsControllerFactory.apply(
-                            detailsViewModel);
+                    detailsControllerFactory.apply(detailsViewModel);
 
             PetCardPanel card = new PetCardPanel(
                     pet.getPetId(),
                     pet.getName(),
                     pet.getBreed(),
+                    pet.getImagePath(),
                     isAdmin,
                     detailsController,
                     detailsViewModel
             );
+
+            // Connect the Remove Pet use case for admins.
+            if (isAdmin && removePetHandler != null) {
+                card.setRemovePetAction(removePetHandler::removePet);
+            }
 
             addCard(card);
         }

@@ -78,6 +78,9 @@ import interface_adapter.review_application.ReviewApplicationViewModel;
 import use_case.view_applications.ViewApplicationsInteractor;
 import use_case.review_application.ReviewApplicationInteractor;
 import frameworks.configuration.ApplicationInitializer;
+import interface_adapter.view_pet_details.ViewPetDetailsController;
+import interface_adapter.view_pet_details.ViewPetDetailsPresenter;
+import frameworks.data_access.FileAdminDataAccessObject;
 
 /**
  * Builds all the objects and connects them. This is the only class that
@@ -86,6 +89,8 @@ import frameworks.configuration.ApplicationInitializer;
 public final class Main {
     private static final String API_BASE_URL =
             "https://b4x2yy34u3.execute-api.us-east-2.amazonaws.com/dev";
+    private static final String ADMIN_FILE = "admin.txt";
+    private static final String DEFAULT_ADMIN_PASSWORD = "admin123";
 
     private Main() {
     }
@@ -104,6 +109,12 @@ public final class Main {
         // Password hashing
         final PasswordHasher hasher =
                 new Sha256PasswordHasher();
+
+        final AdminLoginDataAccessInterface adminDao =
+                new FileAdminDataAccessObject(
+                        ADMIN_FILE,
+                        DEFAULT_ADMIN_PASSWORD,
+                        hasher);
 
         // Account data access
         final AdopterDataAccessInterface adopterDao =
@@ -154,6 +165,15 @@ public final class Main {
                 new AdopterLoginInteractor(adopterDao,
                         new AdopterLoginPresenter(viewManagerModel, loginViewModel, loggedInViewModel,
                                 adopterViewModel), hasher));
+        final AdminLoginController adminLoginController =
+                new AdminLoginController(
+                        new AdminLoginInteractor(
+                                adminDao,
+                                new AdminLoginPresenter(
+                                        viewManagerModel,
+                                        adminLoginViewModel,
+                                        loggedInViewModel),
+                                hasher));
         final AddPetController addPetController = new AddPetController(
                 new AddPetInteractor(petDao, new AddPetPresenter(addPetViewModel)));
         final CancelApplicationController cancelApplicationController = new CancelApplicationController(
@@ -227,6 +247,14 @@ public final class Main {
         cards.add(adminApplicationsView, ViewApplicationsViewModel.VIEW_NAME);
 
         cards.add(new RoleSelectView(navigationController), RoleSelectViewModel.VIEW_NAME);
+        cards.add(
+                new AdminLoginView(
+                        adminLoginViewModel,
+                        adminLoginController,
+                        navigationController),
+                AdminLoginViewModel.VIEW_NAME
+        );
+
         cards.add(new AdopterLoginView(loginViewModel, loginController, navigationController),
                 AdopterLoginViewModel.VIEW_NAME);
         cards.add(new AdopterSignupView(signupViewModel, signupController, navigationController),
